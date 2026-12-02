@@ -1,0 +1,87 @@
+[selftest 21:01:36] target API = http://127.0.0.1:8000
+[selftest 21:01:36] backend config: max_padded_frames=2048 vector_dim=32 delay=0.15s
+  PASS  GET /docs 返回 Swagger 页面
+  PASS  OpenAPI 声明 segments 最多 12 段  (maxItems=12)
+  PASS  OpenAPI 包含 POST /api/batches
+  PASS  提交 13 段被拒（422）  (status=422)
+  PASS  提交 0 段被拒（422）  (status=422)
+  PASS  同批特征维度不一致被拒（422）  (status=422)
+  PASS  未知批号返回 404  (status=404)
+[selftest 21:01:36] scenario sizes: long_t=1024 short_t=40 fail_t=2252 | A root padded = 12*1024 = 12288 > 2048
+  PASS  场景数据确实使 A 根组超限  (12288 > 2048)
+  PASS  长片段单段本身不超限（拆组后可成功）  (1024 <= 2048)
+  PASS  C 的超长片段单段即超限  (2252 > 2048)
+[selftest 21:01:36] batch A = B-4a25e838980d（长短混批，12 段）
+  PASS  A 根组已到达后端并进入处理  (root status=running)
+[selftest 21:01:36] batch B = B-e667dab42e0f（另一批，3 个短段，应在队列中等待）
+  PASS  B 根组已进入后端 FIFO  (B-e667dab42e0f-g01)
+[selftest 21:01:36] batch C = B-5cd3c807767c（含单段超限片段）
+  PASS  增量进度：A 尚未终态时已有片段算完  (最早观察到已完成片段数=6)
+  PASS  增量取向量：A 未结束时即可凭批号详情取到已算完片段的向量
+[selftest 21:01:37] A=completed done=12 failed=0 dispatches=7
+[selftest 21:01:37] B=completed done=3
+[selftest 21:01:37] C=partial_failed done=1 failed=1
+  PASS  A 整批最终 completed（超限拆组后全部成功）  (status=completed done=12)
+  PASS  B 整批 completed  (status=completed)
+  PASS  C 为 partial_failed（一段失败、一段成功）  (status=partial_failed done=1 failed=1)
+  PASS  C 的超长单段被标 failed 且错误为 OOM  (status=failed error=OUT_OF_MEMORY: 补齐后总帧数 2252（1 段 × 最长 2252 帧）超过后端上限 2048)
+  PASS  C 的短片段算完即有向量  (status=done dim=32)
+  PASS  A 段 #0 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #1 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #2 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #3 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #4 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #5 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #6 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #7 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #8 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #9 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #10 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 段 #11 已完成且向量为 32 维单位向量  (status=done dim=32)
+  PASS  A 的首个分组（整组 12 段）记录为 oom  (dispatch=('oom', 12288, 2048))
+  PASS  A 存在拆组父子关系（子组 parent 指向 OOM 父组）  (parents=['B-4a25e838980d-g01', 'B-4a25e838980d-g02', 'B-4a25e838980d-g04'])
+[selftest 21:01:37] 后端分组时间线（按全局入队序号）：
+    #  1 B-4a25e838980d-g01           oom       items=12 total=12288 limit=2048 lat=0.150s
+    #  2 B-e667dab42e0f-g01           succeeded items=3 total=120 limit=2048 lat=0.163s
+    #  3 B-5cd3c807767c-g01           oom       items=2 total=4504 limit=2048 lat=0.150s
+    #  4 B-4a25e838980d-g02           oom       items=6 total=6144 limit=2048 lat=0.150s
+    #  5 B-4a25e838980d-g03           succeeded items=6 total=240 limit=2048 lat=0.152s
+    #  6 B-5cd3c807767c-g02           oom       items=1 total=2252 limit=2048 lat=0.150s
+    #  7 B-5cd3c807767c-g03           succeeded items=1 total=40 limit=2048 lat=0.152s
+    #  8 B-4a25e838980d-g04           oom       items=3 total=3072 limit=2048 lat=0.150s
+    #  9 B-4a25e838980d-g05           succeeded items=3 total=120 limit=2048 lat=0.151s
+    # 10 B-4a25e838980d-g06           succeeded items=1 total=1024 limit=2048 lat=0.152s
+    # 11 B-4a25e838980d-g07           succeeded items=2 total=80 limit=2048 lat=0.151s
+  PASS  后端台账能查到 A/B/C 的实际分组
+  PASS  后端 A 根组状态 oom 且携带上限/总帧数  (root=oom err={'code': 'OUT_OF_MEMORY', 'message': '补齐后总帧数 12288（12 段 × 最长 1024 帧）超过后端上限 2048', 'padded_total_frames': 12288, 'limit': 2048, 'group_size': 12, 't_max': 1024})
+  PASS  后端 B 根组 succeeded  (b=succeeded)
+  PASS  后端 C 根组 oom（2 段补齐也超限）  (c=oom)
+  PASS  C 拆出的单段超长组 g02 为 oom  (c-g02=oom)
+  PASS  A 的拆组子组都在后端台账中  (kid_count=6)
+  PASS  排队场景：B 组在 A 根组处理期间已提交（B.submitted < A.root.finished）  (b.sub=1796245296.204 a.root.fin=1796245296.344)
+  PASS  排队场景：B 在 A 根组释放单槽后才开始  (b.start=1796245296.344 a.fin=1796245296.344)
+  PASS  排队场景：A 拆组子组不早于 B 组完成（子组排到队尾，B 先走完）  (earliest_a_kid_start=1796245296.657 b.fin=1796245296.507)
+  PASS  队尾语义：A 首个子组的入队序号晚于 B、C 根组  (seqs A0=1 B=2 C=3 A1=4)
+  PASS  A 每个片段只在一个成功组中计算（成功片段不重算）  (owners=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] recompute=[])
+  PASS  后端台账中 A 的 12 个片段各被成功计算一次  (missing=[] dup=[])
+  PASS  单段查询端点即时可取向量且与批号详情一致
+[selftest 21:01:37] 提交 14 个单段参考批（12 个 A 段 + C 短段 + A0 重复一次）做一致性比对 ...
+  PASS  A#0 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#1 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#2 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#3 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#4 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#5 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#6 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#7 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#8 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#9 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#10 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  A#11 混批向量 == 单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  C#1 短段向量 == 其单段推理向量  (max_abs_diff=0.000e+00)
+  PASS  同一输入两次单段推理向量完全一致（确定性）  (diff=0.000e+00)
+[selftest 21:01:40] 向量一致性 worst max abs diff = 0.000e+00（容差 1e-09）
+
+========================================================================
+SELFTEST SUMMARY  elapsed=4.3s  passed=60  failed=0
+========================================================================

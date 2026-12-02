@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Local verification runs (logs, pid files)
+.local-run/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

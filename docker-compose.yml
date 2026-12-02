@@ -1,0 +1,88 @@
+# 语音帧特征批量向量推理 —— 一键启动
+#
+#   docker compose up --build
+#   API 文档:   http://localhost:8000/docs
+#   后端文档:   http://localhost:8001/docs
+#   端到端自测: docker compose --profile test run --rm selftest
+#
+# 上限/延迟可通过修改下面的 environment 调整（调度端不预先知道上限，
+# 只在后端返回 OUT_OF_MEMORY 后拆组重试）。
+
+name: speech-vector-batch
+
+services:
+  # 独立运行的 NumPy 样例后端：单槽 FIFO 队列 + 固定处理延迟 + 补齐帧数上限
+  backend:
+    build:
+      context: ./backend
+    image: speech-vector-backend:latest
+    container_name: speech-vector-backend
+    environment:
+      BACKEND_HOST: "0.0.0.0"
+      BACKEND_PORT: "8001"
+      # 补齐后总帧数 = 组内段数 * 最长片段帧数；超过该值整组报内存不足
+      BACKEND_MAX_PADDED_FRAMES: "2048"
+      # 每个分组在单槽 worker 上的模拟处理延迟（秒）
+      BACKEND_PROCESS_DELAY_SECONDS: "0.15"
+      BACKEND_VECTOR_DIM: "32"
+      BACKEND_ENGINE_SEED: "20261202"
+      BACKEND_MAX_GROUPS_LEDGER: "1000"
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)); assert d['status']=='ok'"
+      interval: "2s"
+      timeout: "5s"
+      retries: 30
+      start_period: "5s"
+    restart: "unless-stopped"
+
+  # FastAPI 推理/调度 API：/docs 提交最多 12 段，发批号，负责拆组重试与进度查询
+  api:
+    build:
+      context: ./api
+    image: speech-vector-api:latest
+    container_name: speech-vector-api
+    environment:
+      API_HOST: "0.0.0.0"
+      API_PORT: "8000"
+      BACKEND_URL: "http://backend:8001"
+      SCHEDULER_POLL_INTERVAL: "0.1"
+      BACKEND_REQUEST_TIMEOUT: "10"
+    ports:
+      - "8000:8000"
+    depends_on:
+      backend:
+        condition: "service_healthy"
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)); assert d['backend_reachable'] is True"
+      interval: "2s"
+      timeout: "5s"
+      retries: 30
+      start_period: "5s"
+    restart: "unless-stopped"
+
+  # 可选：容器内运行端到端自测（长短混批超限 + 另一批排队 + 向量一致性）
+  selftest:
+    image: speech-vector-api:latest
+    build:
+      context: ./api
+    profiles: ["test"]
+    container_name: speech-vector-selftest
+    environment:
+      API_BASE: "http://api:8000"
+      SELFTEST_STRICT_ORDER: "1"
+    volumes:
+      - ./scripts:/scripts:ro
+    command: ["python", "/scripts/selftest.py"]
+    depends_on:
+      api:
+        condition: "service_healthy"

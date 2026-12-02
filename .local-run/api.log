@@ -1,0 +1,452 @@
+INFO:     Started server process [387]
+INFO:     Waiting for application startup.
+2026-12-02 21:01:30,357 INFO speech.api: api ready; backend=http://127.0.0.1:8001 max_segments=12
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-12-02 21:01:33,372 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/health "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45382 - "GET /health HTTP/1.1" 200 OK
+2026-12-02 21:01:33,385 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/health "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45394 - "GET /api/backend/health HTTP/1.1" 200 OK
+2026-12-02 21:01:36,111 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/health "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-DOES-NOT-EXIST HTTP/1.1" 404 Not Found
+2026-12-02 21:01:36,166 INFO speech.api: created batch B-4a25e838980d with 12 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:36,167 INFO speech.scheduler: batch B-4a25e838980d started with 12 segments
+2026-12-02 21:01:36,193 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,194 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g01 indices=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] parent=None
+2026-12-02 21:01:36,195 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups?include_vectors=false&batch_id=B-4a25e838980d "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/backend/groups?batch_id=B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,197 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,199 INFO speech.api: created batch B-e667dab42e0f with 3 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:36,200 INFO speech.scheduler: batch B-e667dab42e0f started with 3 segments
+2026-12-02 21:01:36,205 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,206 INFO speech.scheduler: batch B-e667dab42e0f dispatch B-e667dab42e0f-g01 indices=[0, 1, 2] parent=None
+2026-12-02 21:01:36,207 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups?include_vectors=false&batch_id=B-e667dab42e0f "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/backend/groups?batch_id=B-e667dab42e0f HTTP/1.1" 200 OK
+2026-12-02 21:01:36,212 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e667dab42e0f-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,225 INFO speech.api: created batch B-5cd3c807767c with 2 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:36,226 INFO speech.scheduler: batch B-5cd3c807767c started with 2 segments
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,247 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,248 INFO speech.scheduler: batch B-5cd3c807767c dispatch B-5cd3c807767c-g01 indices=[0, 1] parent=None
+2026-12-02 21:01:36,250 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,314 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,316 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e667dab42e0f-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,353 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,416 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,417 WARNING speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g01 OOM indices=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] total=12288 limit=2048
+2026-12-02 21:01:36,424 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e667dab42e0f-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,429 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,430 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g02 indices=[0, 1, 2, 3, 4, 5] parent=B-4a25e838980d-g01
+2026-12-02 21:01:36,435 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,436 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g03 indices=[6, 7, 8, 9, 10, 11] parent=B-4a25e838980d-g01
+2026-12-02 21:01:36,440 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,441 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,456 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,529 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e667dab42e0f-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,531 INFO speech.scheduler: batch B-e667dab42e0f group B-e667dab42e0f-g01 succeeded for indices=[0, 1, 2] frames=120
+2026-12-02 21:01:36,531 INFO speech.scheduler: batch B-e667dab42e0f finished: status=completed done=3 failed=0 dispatches=1
+2026-12-02 21:01:36,546 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g02 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,550 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,560 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,652 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,654 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,664 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,664 WARNING speech.scheduler: batch B-5cd3c807767c group B-5cd3c807767c-g01 OOM indices=[0, 1] total=4504 limit=2048
+2026-12-02 21:01:36,681 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,682 INFO speech.scheduler: batch B-5cd3c807767c dispatch B-5cd3c807767c-g02 indices=[0] parent=B-5cd3c807767c-g01
+2026-12-02 21:01:36,684 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,686 INFO speech.scheduler: batch B-5cd3c807767c dispatch B-5cd3c807767c-g03 indices=[1] parent=B-5cd3c807767c-g01
+2026-12-02 21:01:36,689 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,690 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,759 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,760 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,792 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,796 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,863 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,864 WARNING speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g02 OOM indices=[0, 1, 2, 3, 4, 5] total=6144 limit=2048
+2026-12-02 21:01:36,871 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,878 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,879 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g04 indices=[0, 1, 2] parent=B-4a25e838980d-g02
+2026-12-02 21:01:36,883 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:36,884 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g05 indices=[3, 4, 5] parent=B-4a25e838980d-g02
+2026-12-02 21:01:36,886 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,887 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,899 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,900 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:36,973 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,974 INFO speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g03 succeeded for indices=[6, 7, 8, 9, 10, 11] frames=240
+2026-12-02 21:01:36,991 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:36,994 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,004 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,005 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,097 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,099 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,110 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,112 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,202 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,205 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,216 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g02 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,217 WARNING speech.scheduler: batch B-5cd3c807767c group B-5cd3c807767c-g02 OOM indices=[0] total=2252 limit=2048
+2026-12-02 21:01:37,218 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,308 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,311 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,325 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-5cd3c807767c-g03 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,326 INFO speech.scheduler: batch B-5cd3c807767c group B-5cd3c807767c-g03 succeeded for indices=[1] frames=40
+2026-12-02 21:01:37,326 INFO speech.scheduler: batch B-5cd3c807767c finished: status=partial_failed done=1 failed=1 dispatches=3
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,413 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g04 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,414 WARNING speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g04 OOM indices=[0, 1, 2] total=3072 limit=2048
+2026-12-02 21:01:37,424 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,430 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:37,431 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g06 indices=[0] parent=B-4a25e838980d-g04
+2026-12-02 21:01:37,436 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:37,437 INFO speech.scheduler: batch B-4a25e838980d dispatch B-4a25e838980d-g07 indices=[1, 2] parent=B-4a25e838980d-g04
+2026-12-02 21:01:37,442 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g06 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,444 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,527 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,551 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g06 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,553 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,632 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g05 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,633 INFO speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g05 succeeded for indices=[3, 4, 5] frames=120
+2026-12-02 21:01:37,655 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g06 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,658 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,759 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g06 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,759 INFO speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g06 succeeded for indices=[0] frames=1024
+2026-12-02 21:01:37,762 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,865 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+2026-12-02 21:01:37,968 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4a25e838980d-g07 "HTTP/1.1 200 OK"
+2026-12-02 21:01:37,968 INFO speech.scheduler: batch B-4a25e838980d group B-4a25e838980d-g07 succeeded for indices=[1, 2] frames=80
+2026-12-02 21:01:37,969 INFO speech.scheduler: batch B-4a25e838980d finished: status=completed done=12 failed=0 dispatches=7
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-e667dab42e0f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-5cd3c807767c HTTP/1.1" 200 OK
+2026-12-02 21:01:37,991 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups?include_vectors=true "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/backend/groups?include_vectors=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4a25e838980d/segments/0 HTTP/1.1" 200 OK
+2026-12-02 21:01:38,011 INFO speech.api: created batch B-e2ffa0349136 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,012 INFO speech.scheduler: batch B-e2ffa0349136 started with 1 segments
+2026-12-02 21:01:38,022 INFO speech.api: created batch B-4da929d63022 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,023 INFO speech.scheduler: batch B-4da929d63022 started with 1 segments
+2026-12-02 21:01:38,025 INFO speech.api: created batch B-24325c4d86ed with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,026 INFO speech.scheduler: batch B-24325c4d86ed started with 1 segments
+2026-12-02 21:01:38,030 INFO speech.api: created batch B-94edb3cc883c with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,031 INFO speech.scheduler: batch B-94edb3cc883c started with 1 segments
+2026-12-02 21:01:38,033 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,034 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,036 INFO speech.api: created batch B-c13f670abb3e with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,037 INFO speech.scheduler: batch B-e2ffa0349136 dispatch B-e2ffa0349136-g01 indices=[0] parent=None
+2026-12-02 21:01:38,039 INFO speech.scheduler: batch B-4da929d63022 dispatch B-4da929d63022-g01 indices=[0] parent=None
+2026-12-02 21:01:38,040 INFO speech.scheduler: batch B-c13f670abb3e started with 1 segments
+2026-12-02 21:01:38,043 INFO speech.api: created batch B-703a526c4246 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,044 INFO speech.scheduler: batch B-703a526c4246 started with 1 segments
+2026-12-02 21:01:38,048 INFO speech.api: created batch B-a377708d0fa2 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,049 INFO speech.scheduler: batch B-a377708d0fa2 started with 1 segments
+2026-12-02 21:01:38,050 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e2ffa0349136-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,053 INFO speech.api: created batch B-4e70fe6c662b with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,054 INFO speech.scheduler: batch B-4e70fe6c662b started with 1 segments
+2026-12-02 21:01:38,055 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,057 INFO speech.scheduler: batch B-24325c4d86ed dispatch B-24325c4d86ed-g01 indices=[0] parent=None
+2026-12-02 21:01:38,058 INFO speech.api: created batch B-c7576a9caace with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,058 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,059 INFO speech.scheduler: batch B-c7576a9caace started with 1 segments
+2026-12-02 21:01:38,060 INFO speech.scheduler: batch B-703a526c4246 dispatch B-703a526c4246-g01 indices=[0] parent=None
+2026-12-02 21:01:38,061 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,063 INFO speech.scheduler: batch B-94edb3cc883c dispatch B-94edb3cc883c-g01 indices=[0] parent=None
+2026-12-02 21:01:38,064 INFO speech.api: created batch B-816977a8a84e with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,065 INFO speech.scheduler: batch B-816977a8a84e started with 1 segments
+2026-12-02 21:01:38,068 INFO speech.api: created batch B-4c9d0de395f0 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,069 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,070 INFO speech.scheduler: batch B-4c9d0de395f0 started with 1 segments
+2026-12-02 21:01:38,071 INFO speech.scheduler: batch B-c13f670abb3e dispatch B-c13f670abb3e-g01 indices=[0] parent=None
+2026-12-02 21:01:38,072 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,074 INFO speech.api: created batch B-27216a9033a3 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,075 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,076 INFO speech.scheduler: batch B-27216a9033a3 started with 1 segments
+2026-12-02 21:01:38,077 INFO speech.scheduler: batch B-c7576a9caace dispatch B-c7576a9caace-g01 indices=[0] parent=None
+2026-12-02 21:01:38,078 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,079 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4da929d63022-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,080 INFO speech.scheduler: batch B-a377708d0fa2 dispatch B-a377708d0fa2-g01 indices=[0] parent=None
+2026-12-02 21:01:38,081 INFO speech.api: created batch B-68bf9235fda8 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,082 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,083 INFO speech.scheduler: batch B-68bf9235fda8 started with 1 segments
+2026-12-02 21:01:38,084 INFO speech.scheduler: batch B-816977a8a84e dispatch B-816977a8a84e-g01 indices=[0] parent=None
+2026-12-02 21:01:38,085 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,089 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,091 INFO speech.scheduler: batch B-27216a9033a3 dispatch B-27216a9033a3-g01 indices=[0] parent=None
+2026-12-02 21:01:38,093 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,095 INFO speech.api: created batch B-e84b8494a666 with 1 segments
+INFO:     127.0.0.1:45410 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:01:38,097 INFO speech.scheduler: batch B-68bf9235fda8 dispatch B-68bf9235fda8-g01 indices=[0] parent=None
+2026-12-02 21:01:38,098 INFO speech.scheduler: batch B-e84b8494a666 started with 1 segments
+2026-12-02 21:01:38,103 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-24325c4d86ed-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,104 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,105 INFO speech.scheduler: batch B-4c9d0de395f0 dispatch B-4c9d0de395f0-g01 indices=[0] parent=None
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-e2ffa0349136 HTTP/1.1" 200 OK
+2026-12-02 21:01:38,108 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,110 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,113 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,115 INFO speech.scheduler: batch B-4e70fe6c662b dispatch B-4e70fe6c662b-g01 indices=[0] parent=None
+2026-12-02 21:01:38,116 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,119 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,122 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,123 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,130 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:01:38,131 INFO speech.scheduler: batch B-e84b8494a666 dispatch B-e84b8494a666-g01 indices=[0] parent=None
+2026-12-02 21:01:38,132 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,133 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,135 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,155 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e2ffa0349136-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,177 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,183 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4da929d63022-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,190 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,210 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-24325c4d86ed-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,215 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,216 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,223 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,229 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,231 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,236 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,240 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,243 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,245 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,259 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e2ffa0349136-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,260 INFO speech.scheduler: batch B-e2ffa0349136 group B-e2ffa0349136-g01 succeeded for indices=[0] frames=1024
+2026-12-02 21:01:38,260 INFO speech.scheduler: batch B-e2ffa0349136 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:38,280 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,285 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4da929d63022-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,294 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-e2ffa0349136 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4da929d63022 HTTP/1.1" 200 OK
+2026-12-02 21:01:38,315 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-24325c4d86ed-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,321 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,323 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,330 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,335 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,337 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,342 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,348 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,351 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,353 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,383 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,389 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4da929d63022-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,391 INFO speech.scheduler: batch B-4da929d63022 group B-4da929d63022-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:38,391 INFO speech.scheduler: batch B-4da929d63022 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:38,399 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,420 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-24325c4d86ed-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,426 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,429 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,435 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,442 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,446 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,448 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,453 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,456 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,457 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,486 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,503 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4da929d63022 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-24325c4d86ed HTTP/1.1" 200 OK
+2026-12-02 21:01:38,523 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-24325c4d86ed-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,524 INFO speech.scheduler: batch B-24325c4d86ed group B-24325c4d86ed-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:38,524 INFO speech.scheduler: batch B-24325c4d86ed finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:38,531 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,534 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,540 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,547 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,553 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,556 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,561 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,563 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,565 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,590 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,607 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,635 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,639 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,644 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,651 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,659 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,662 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,667 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,671 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,673 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,694 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-703a526c4246-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,695 INFO speech.scheduler: batch B-703a526c4246 group B-703a526c4246-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:38,695 INFO speech.scheduler: batch B-703a526c4246 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:38,711 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-24325c4d86ed HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-94edb3cc883c HTTP/1.1" 200 OK
+2026-12-02 21:01:38,740 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,744 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,748 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,754 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,764 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,767 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,771 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,775 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,777 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,814 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,845 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-94edb3cc883c-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,847 INFO speech.scheduler: batch B-94edb3cc883c group B-94edb3cc883c-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:38,847 INFO speech.scheduler: batch B-94edb3cc883c finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:38,848 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,853 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,857 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,868 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,872 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,876 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,881 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,883 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,919 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-94edb3cc883c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-c13f670abb3e HTTP/1.1" 200 OK
+2026-12-02 21:01:38,953 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,955 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,960 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,974 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,978 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,980 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,985 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:38,988 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,023 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c13f670abb3e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,024 INFO speech.scheduler: batch B-c13f670abb3e group B-c13f670abb3e-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,024 INFO speech.scheduler: batch B-c13f670abb3e finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,056 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,059 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,063 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,078 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,081 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,084 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,089 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,093 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-c13f670abb3e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-703a526c4246 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-a377708d0fa2 HTTP/1.1" 200 OK
+2026-12-02 21:01:39,159 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,163 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-c7576a9caace-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,164 INFO speech.scheduler: batch B-c7576a9caace group B-c7576a9caace-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,165 INFO speech.scheduler: batch B-c7576a9caace finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,167 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,181 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,185 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,189 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,193 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,198 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,264 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,271 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,286 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,289 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,294 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,297 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-a377708d0fa2-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,298 INFO speech.scheduler: batch B-a377708d0fa2 group B-a377708d0fa2-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,299 INFO speech.scheduler: batch B-a377708d0fa2 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,302 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-a377708d0fa2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4e70fe6c662b HTTP/1.1" 200 OK
+2026-12-02 21:01:39,367 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,374 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,389 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,394 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-816977a8a84e-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,395 INFO speech.scheduler: batch B-816977a8a84e group B-816977a8a84e-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,395 INFO speech.scheduler: batch B-816977a8a84e finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,398 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,406 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,470 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,477 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,492 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,502 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,510 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4e70fe6c662b HTTP/1.1" 200 OK
+2026-12-02 21:01:39,574 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-27216a9033a3-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,575 INFO speech.scheduler: batch B-27216a9033a3 group B-27216a9033a3-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,575 INFO speech.scheduler: batch B-27216a9033a3 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,580 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,596 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,605 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,614 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,684 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,700 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,708 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,718 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4e70fe6c662b HTTP/1.1" 200 OK
+2026-12-02 21:01:39,787 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-68bf9235fda8-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,788 INFO speech.scheduler: batch B-68bf9235fda8 group B-68bf9235fda8-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,788 INFO speech.scheduler: batch B-68bf9235fda8 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,805 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,812 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,822 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,908 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,915 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4c9d0de395f0-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:39,916 INFO speech.scheduler: batch B-4c9d0de395f0 group B-4c9d0de395f0-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:39,916 INFO speech.scheduler: batch B-4c9d0de395f0 finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:39,927 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4e70fe6c662b HTTP/1.1" 200 OK
+2026-12-02 21:01:40,013 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-4e70fe6c662b-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:40,014 INFO speech.scheduler: batch B-4e70fe6c662b group B-4e70fe6c662b-g01 succeeded for indices=[0] frames=40
+2026-12-02 21:01:40,014 INFO speech.scheduler: batch B-4e70fe6c662b finished: status=completed done=1 failed=0 dispatches=1
+2026-12-02 21:01:40,032 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:40,136 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4e70fe6c662b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-c7576a9caace HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-816977a8a84e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-4c9d0de395f0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-27216a9033a3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-68bf9235fda8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-e84b8494a666 HTTP/1.1" 200 OK
+2026-12-02 21:01:40,239 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-e84b8494a666-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:01:40,240 INFO speech.scheduler: batch B-e84b8494a666 group B-e84b8494a666-g01 succeeded for indices=[0] frames=1024
+2026-12-02 21:01:40,241 INFO speech.scheduler: batch B-e84b8494a666 finished: status=completed done=1 failed=0 dispatches=1
+INFO:     127.0.0.1:45410 - "GET /api/batches/B-e84b8494a666 HTTP/1.1" 200 OK
+2026-12-02 21:02:24,931 INFO speech.api: created batch B-018e21d83828 with 2 segments
+INFO:     127.0.0.1:59708 - "POST /api/batches HTTP/1.1" 202 Accepted
+2026-12-02 21:02:24,931 INFO speech.scheduler: batch B-018e21d83828 started with 2 segments
+2026-12-02 21:02:24,935 INFO httpx: HTTP Request: POST http://127.0.0.1:8001/groups "HTTP/1.1 202 Accepted"
+2026-12-02 21:02:24,935 INFO speech.scheduler: batch B-018e21d83828 dispatch B-018e21d83828-g01 indices=[0, 1] parent=None
+2026-12-02 21:02:24,937 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-018e21d83828-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:02:25,039 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-018e21d83828-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:02:25,145 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups/B-018e21d83828-g01 "HTTP/1.1 200 OK"
+2026-12-02 21:02:25,146 INFO speech.scheduler: batch B-018e21d83828 group B-018e21d83828-g01 succeeded for indices=[0, 1] frames=6
+2026-12-02 21:02:25,146 INFO speech.scheduler: batch B-018e21d83828 finished: status=completed done=2 failed=0 dispatches=1
+INFO:     127.0.0.1:59722 - "GET /api/batches/B-018e21d83828 HTTP/1.1" 200 OK
+2026-12-02 21:02:26,488 INFO httpx: HTTP Request: GET http://127.0.0.1:8001/groups?include_vectors=false&batch_id=B-018e21d83828 "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:59738 - "GET /api/backend/groups?batch_id=B-018e21d83828 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [387]
