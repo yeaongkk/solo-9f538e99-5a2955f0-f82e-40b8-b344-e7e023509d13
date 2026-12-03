@@ -54,6 +54,9 @@ class GroupOut(BaseModel):
     latency_s: float | None = None
     vectors: list[list[float]] | None = None
     error: dict[str, Any] | None = None
+    acked: bool = False
+    acked_at: float | None = None
+    pending_delivery: bool = False
 
 
 class GroupListOut(BaseModel):

@@ -25,6 +25,12 @@
 | 单段仍超限才标该段失败 | OOM 且组大小为 1 → 片段 `failed`（错误含 OOM 明细） |
 | 凭批号按原序查进度，算完即可取向量 | `GET /api/batches/{id}`（segments 按提交序，done 即带 `vector`） |
 | 查后端实际收到的分组和结果 | 后端 `GET /groups`（台账+时间线+向量）；API 代理 `GET /api/backend/groups` |
+| 排队/计算中的组可查 | `GET /api/batches/{id}` 的 `dispatches` 实时对齐后端（`submitted/running`），值班员只读不触发重试 |
+| 结果留到调度端收妥 | 后端终态记录在 `POST /groups/{id}/ack` 前不参与条数淘汰；调度端取到即 ack |
+| 台账条数只限制已交付历史 | `BACKEND_MAX_GROUPS_LEDGER` 只淘汰已 ack（或超过 `BACKEND_ACK_GRACE_SECONDS`）的历史记录 |
+| 交付前重发同一组号返回原记录 | 后端 `POST /groups` 对相同 `group_id` 幂等，不重复入队/计算 |
+| 轮询中断不拖垮排队与领号 | 后端不可达时已入队组照常按序执行；新批照常发号；恢复后凭原 `group_id` 取回结果 |
+| 取不到结果不再永久处理中 | 后端 404 → `dispatch.lost` + 片段 `failed`；超过 `BACKEND_RETRY_WINDOW` → 明确失败 |
 
 ### 拆组与排队的时序（自测实测，上限 2048 / 延迟 0.15s）
 
@@ -67,12 +73,15 @@ A 的 12 段最终全部成功；C 为 `partial_failed`（超长段 failed、短
 │       ├── main.py             # /groups 接单、/groups/{id}、/groups 台账、/health、/docs
 │       ├── config.py           # 上限/延迟/向量维度/种子等配置
 │       ├── engine.py           # 补齐 + mask 池化 + 确定性定长向量
-│       ├── queue.py            # 单槽 asyncio FIFO worker + 分组台账
+│       ├── queue.py            # 单槽 asyncio FIFO worker + 分组台账（交付保持 + 历史淘汰）
 │       └── models.py
 ├── scripts/
-│   ├── selftest.py             # 端到端黑盒自测（58~60 项断言，含排队时序证明）
+│   ├── selftest.py             # 端到端黑盒自测（58~60 项断言，含排队时序证明与台账满场景）
 │   └── run_local.sh            # 无 Docker 时用本机 Python 直跑同一套服务
-├── tests/test_engine.py        # 引擎单测（一致性/确定性/核算/校验）
+├── tests/
+│   ├── test_engine.py          # 引擎单测（一致性/确定性/核算/校验）
+│   ├── test_ledger.py          # 台账保留/淘汰、ack 收妥、宽限期
+│   └── test_scheduler.py       # 调度交付链路：轮询中断/404/重试窗口/提交重试/拆组
 └── REPORT.md                   # 交付核对：已实现 / 已验证 / 待补事项
 ```
 
@@ -95,7 +104,7 @@ docker compose up --build
 docker compose --profile test run --rm --build selftest
 ```
 
-只跑引擎单测（本机有 Python 与 numpy 时）：
+只跑单元/集成测试（本机有 Python、fastapi 与 numpy 时）：
 
 ```bash
 PYTHONPATH=backend python3 -m unittest discover -s tests -v
@@ -124,10 +133,12 @@ API_BASE=http://127.0.0.1:8000 python3 scripts/selftest.py
 | `BACKEND_PROCESS_DELAY_SECONDS` | 后端 | `0.15` | 单槽 worker 每组分处理延迟（秒） |
 | `BACKEND_VECTOR_DIM` | 后端 | `32` | 输出定长向量维度 |
 | `BACKEND_ENGINE_SEED` | 后端 | `20261202` | 确定性投影种子（同 D/V/seed 结果不变） |
-| `BACKEND_MAX_GROUPS_LEDGER` | 后端 | `1000` | 内存台账保留分组数 |
+| `BACKEND_MAX_GROUPS_LEDGER` | 后端 | `1000` | 内存台账保留的**已交付历史**条数；在途/未收妥记录不占此额度（`<=0` 不限制） |
+| `BACKEND_ACK_GRACE_SECONDS` | 后端 | `30` | 调度端未显式 ack 时，终态结果自动视为已交付的宽限期（秒） |
 | `BACKEND_URL` | API | `http://backend:8001` | 后端基址（本地直跑设 `http://127.0.0.1:8001`） |
 | `SCHEDULER_POLL_INTERVAL` | API | `0.1` | 轮询后端分组终态间隔（秒） |
 | `BACKEND_REQUEST_TIMEOUT` | API | `10` | 调用后端超时（秒） |
+| `BACKEND_RETRY_WINDOW` | API | `300` | 后端不可达时提交/轮询的最长重试窗口（秒）；到期明确判 `lost` |
 | `API_MAX_SEGMENTS` | API | `12` | 单批段数硬上限（模型层同样为 12） |
 
 ## API 用法示例
@@ -178,7 +189,24 @@ curl -s http://localhost:8001/health
 每条后端分组记录含：`group_id`、`batch_id`、`queue_seq`（全局入队顺序）、
 `items`（每段 key/帧数/维度）、`lengths`、`t_max`、`padded_total_frames`、`limit`、
 `submitted_at/started_at/finished_at/latency_s`、`status`、`vectors`（与 items 同序）、
-`error`（OOM 时含 `code=OUT_OF_MEMORY` 与核算明细）。
+`error`（OOM 时含 `code=OUT_OF_MEMORY` 与核算明细）、`acked/acked_at/pending_delivery`
+（是否已被调度端收妥、是否还在交付保持期）。
+
+调度端取到终态结果后会调用 `POST /groups/{group_id}/ack` 确认收妥；收妥前后端
+不会因台账条数上限淘汰该记录。台账 `/groups` 只展示已交付历史的最近
+`BACKEND_MAX_GROUPS_LEDGER` 条，而在途与未收妥的记录始终可见。
+
+### 4) 排队/计算中的组怎么查
+
+```bash
+# 凭批号看调度端每一组分发：status=submitted/running/succeeded/oom/error/lost
+curl -s http://localhost:8000/api/batches/B-018e21d83828/dispatches
+# 或直接看后端在途记录
+curl -s "http://localhost:8001/groups?status=running"
+```
+
+`GET /api/batches/{id}` 是只读的：逐步实时对齐后端 `queued/running/oom/...`
+状态，但不会触发拆分、重试或补算，适合值班员轮询。
 
 ## 向量算法与一致性说明
 
@@ -201,10 +229,18 @@ curl -s http://localhost:8001/health
 时序（时间戳 + 全局入队序号双重证明）、单段超限判失败、增量可取向量、
 成功片段不重算（调度记录与后端台账双重核对）、13 组单段一致性 + 确定性。
 
+另有**台账满**场景（`SELFTEST_LEDGER_SCENARIO=1`）：后端设
+`BACKEND_MAX_GROUPS_LEDGER=2` 时多批并发，验证在途组可查、结果不被淘汰打断、
+批号全部收敛、已交付历史仍按配置限量。启动方式：
+
+```bash
+docker compose --profile ledger-test run --rm --build ledger-selftest
+```
+
 ```bash
 API_BASE=http://localhost:8000 python3 scripts/selftest.py
 # Docker 内：
 docker compose --profile test run --rm selftest
 ```
 
-最近两次实测结果与环境限制见 [REPORT.md](REPORT.md)。
+最近实测结果与环境限制见 [REPORT.md](REPORT.md)。

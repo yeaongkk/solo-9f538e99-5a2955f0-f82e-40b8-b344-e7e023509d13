@@ -1,228 +1,232 @@
-# 交付核对报告：语音检索批量向量（超限拆组 + 排队）
+# 交付核对报告：语音检索批量向量（超限拆组 + 排队 + 结果交付链路）
 
-日期：2026-12-02　分支：`main`　工作区：`/workspace`
+日期：2026-12-03　分支：`main`　工作区：`/workspace`
 
-本报告对应任务：FastAPI 推理 API（`/docs` 一次最多 12 段帧特征、发批号）+
-独立 NumPy HTTP 后端（按组内最长补齐算定长向量、超上限整组 OOM、可设延迟、
-单槽队列）+ OOM 拆组重试且子组排队尾 + 成功片段不重算且向量与单段一致 +
-单段超限才失败 + 批号原序进度/即时取向量 + 后端分组结果台账可查 +
-Docker Compose 启动 + 长短混批超限与另一批等待的自测。
+本报告对应两轮任务：
 
----
-
-## 一、已实现（代码均在仓库内）
-
-### 1. 调度 API（`api/`，FastAPI，端口 8000）
-
-- `POST /api/batches`：请求体 `segments` 1..12 段（Pydantic `max_length=12`，
-  超限/空批/段内维度不齐/同批 D 不一致/NaN 均 `422`）；返回 `202` 与批号
-  `B-<12hex>`、段数、原序标识 `order`。Swagger `/docs` 与 `/openapi.json`
-  自动展示 `maxItems: 12` 和可 Try-it 示例。
-- `GET /api/batches/{batch_id}`：按提交原序返回每段
-  `index/id/status/frame_count/vector_dim/vector/group_id/succeeded_group_id/
-  attempts/error`，以及整批 `status`（queued/processing/completed/
-  partial_failed/failed）、成功/失败计数、全部分发记录 `dispatches`。
-  片段 `done` 的瞬间向量即写入存储，轮询即可取到（已实测增量可见）。
-- `GET /api/batches/{batch_id}/segments/{index}`：单段状态+向量。
-- `GET /api/batches/{batch_id}/dispatches`：调度端发出的每组
-  `group_id/indices/parent_group_id/status/时间戳/总帧数/limit/error`，
-  完整保留拆组父子树。
-- `GET /api/backend/health`、`GET /api/backend/groups`、
-  `GET /api/backend/groups/{group_id}`：代理后端，用于核查**后端实际收到的
-  分组与结果**（含全局入队序号、时间线、OOM 明细、向量）。
-- `GET /health`：同时探测后端，返回后端配置（上限/延迟/维度）与队列统计；
-  后端不可达时返回 `degraded`（不拖垮 API 健康检查语义）。
-- 后台调度器 `api/app/scheduler.py`：
-  - 每批号一个 asyncio 任务，初始整批（≤12）一个组，组 ID
-    `{batch_id}-g01,g02,...`；
-  - 轮询后端分组终态（间隔 `SCHEDULER_POLL_INTERVAL`，传输抖动重试）；
-  - 收到 `oom`/`error` 且组内 >1 段：按原序 `mid = n//2` 二等分，
-    **先按左、右顺序连续提交两个子组**（保证在后端 FIFO 中按序排到队尾），
-    再 `asyncio.gather` 并发收敛两个子树；
-  - 组内只剩 1 段仍失败 → 该段 `failed`，错误携带后端 OOM 明细；
-  - 只有 `succeeded` 组会把对应下标置 `done` 并写向量；拆组只覆盖未成功
-    下标，结构上保证成功片段不重算；
-  - 整批终态聚合：全成功 `completed`；有成功有失败 `partial_failed`；
-    全失败 `failed`；调度侧异常兜底把未终态段置失败，批号不会永久挂起。
-- 调度端配置中**没有**帧数上限项（`api/app/config.py` 仅有段数上限 12），
-  上限只能从后端 OOM 响应得知，符合“调度端事先不知道上限”。
-
-### 2. NumPy 样例后端（`backend/`，FastAPI + NumPy，端口 8001）
-
-- `POST /groups`：接单（可带调度端 `group_id`/`batch_id`，同 ID 幂等返回
-  原记录），入 `asyncio.Queue`；`GET /groups`（可按 `batch_id/status` 过滤、
-  `include_vectors`）、`GET /groups/{id}`、`GET /health`、自带 `/docs`。
-- **单槽**：唯一 worker 串行处理；每组先等待 `BACKEND_PROCESS_DELAY_SECONDS`
-  （可设处理延迟），CPU 计算经 `asyncio.to_thread` 执行，不阻塞轮询。
-- OOM 口径：`padded_total = 段数 × 组内最长帧数 T_max`
-  （即补齐张量 `(G,T_max,D)` 的帧行数）；`padded_total >
-  BACKEND_MAX_PADDED_FRAMES` 时整组置 `oom`，返回
-  `code=OUT_OF_MEMORY` 与 `padded_total_frames/limit/group_size/t_max/
-  message`，**不计算任何向量**。
-- 引擎 `backend/app/engine.py`：float64 → 零填充到 `T_max` + 合法帧 mask →
-  masked mean 池化 → 由 `(D,V,seed)` 确定性生成的缩放高斯投影 → `tanh` →
-  L2 归一化，输出 `(G, V)` 定长向量；校验二维、非空、有限、同 D。
-- 台账记录每个分组实际收到的片段 key/帧数/维度、尺寸核算、
-  `queue_seq` 全局入队序、`submitted/started/finished/latency`、
-  状态与向量（与 items 同序）/错误；内存保留最近 `BACKEND_MAX_GROUPS_LEDGER`
-  条。
-
-### 3. 部署与自测
-
-- `docker-compose.yml`：`backend`（构建 `./backend`，健康检查）+
-  `api`（构建 `./api`，`depends_on: backend/service_healthy`，健康检查）+
-  可选 `selftest`（`profiles: ["test"]`，挂载 `scripts/`，对
-  `http://api:8000` 跑自测）；端口 `8000/8001`；环境变量全部可调。
-- 两个 `Dockerfile` 均基于 `python:3.11-slim`，分别安装各自
-  `requirements.txt`，CMD 与本地直跑命令一致。
-- `scripts/selftest.py`：纯 httpx+标准库黑盒自测，场景尺寸随后端上限自适应；
-  `scripts/run_local.sh`：无 Docker 时以本机 Python 拉起同一套服务。
-- `tests/test_engine.py`：7 个引擎单测。
-- `README.md`：架构、时序、配置表、curl 示例、算法与一致性说明。
+1. FastAPI 推理 API（`/docs` 一次最多 12 段帧特征、发批号）+ 独立 NumPy HTTP
+   后端（按组内最长补齐算定长向量、超上限整组 OOM、可设延迟、单槽队列）+
+   OOM 拆组重试且子组排队尾 + 成功片段不重算且向量与单段一致 + 单段超限才
+   失败 + 批号原序进度/即时取向量 + 后端分组结果台账可查 + Docker Compose 启动。
+2. **本轮修复：结果交付链路。** 台账只保留两条记录时，第三组入队会把
+   “正在计算的第一组”从后端台账挤掉；调度端轮询该组得到 404 后无限重试，
+   于是第一组算完仍显示处理中。修复后：排队/计算中的组可查；终态结果保留到
+   调度端收妥（ack）为止；台账条数上限只限制已交付历史；交付前重发同一
+   group_id 返回原记录；调度端暂时取不到结果时已入队组照常按序执行、新批
+   照常领批号；恢复后凭原 group_id 逐段取向量；超限组照常拆组排队尾。
 
 ---
 
-## 二、已验证（本沙箱内实际执行，附证据）
+## 一、本轮修复（问题 → 改动 → 位置）
 
-> 本沙箱**没有 Docker 守护进程/CLI、无 `/var/run/docker.sock`、
-> 禁止 user namespace、无 root/sudo**（已逐项检查），因此无法在此真正执行
-> `docker compose up`。作为等价验证，使用与 Dockerfile CMD 相同的
-> `uvicorn app.main:app` 入口、相同的环境变量契约，在本机 Python 3.11 +
-> 已安装的 fastapi 0.165 / uvicorn 0.55 / numpy 2.4.6 / httpx 0.29 /
-> pydantic 2.14 上启动双服务并完成全部自测；Compose YAML 已用 YAML 解析
-> 校验（3 个服务、构建上下文、端口、profile、健康检查齐备）。
+### 1.1 根因（已先复现）
 
-### V1. 引擎单测 —— 7/7 通过
+后端 `GroupLedger._trim_ledger` 原实现是**按总条数无条件淘汰最旧记录**
+（`while len(_order) > max_groups_ledger: pop(0)`）。台账上限设为 2 时：
 
-命令：`PYTHONPATH=backend python3 -m unittest discover -s tests -v`
+- 第 1 组 OOM 拆组后，g02/g03 正在排队，此时 g01 已被淘汰；
+- g04 成功入账后，仍在队列里的 g03 被挤掉；
+- 调度端对 g03 轮询 `GET /groups/{id}` 得到 **404**，而
+  `_wait_terminal` 把所有 `httpx.HTTPError` 都当“抖动”无限重试 →
+  `_settle` 永不返回 → 批号永远 `processing`；同批另一批 B 也被同一路径卡住。
 
-```
-test_deterministic_across_calls ... ok
-test_dimension_mismatch_rejected ... ok
-test_group_vector_matches_single_inference ... ok
-test_nan_rejected ... ok
-test_output_shape_dim_and_norm ... ok
-test_padded_total_frames_accounting ... ok
-test_padding_does_not_drag_short_segment ... ok
-Ran 7 tests in 0.041s — OK
-[consistency] long segment exact bitwise match: True, maxdiff=0.000e+00
-```
-
-### V2. 端到端自测 · 严格配置（上限 1000、延迟 0.5s、轮询 0.05s）
-
-命令：`API_BASE=http://127.0.0.1:8000 python3 scripts/selftest.py`
-结果：**`SELFTEST SUMMARY elapsed=13.1s passed=58 failed=0`**（日志
-`.local-run/selftest-run2.log`，该目录已 gitignore）。
-
-场景：A=1 个 500 帧长段 + 11 个 20 帧短段（根组补齐 12×500=6000>1000）；
-B=3 个 20 帧短段（A 根组运行期间提交）；C=1 个 1100 帧（单段>1000）+
-1 个 20 帧短段。关键断言全部 PASS：
-
-- `/docs` 200、OpenAPI `segments.maxItems=12`；13 段/0 段/异维均 422；
-  未知批号 404。
-- A 经 7 个分组（根 OOM → 两次二等分树）后 `completed`，12 段全部
-  done、32 维单位向量；根分发记录 `('oom', 6000, 1000)`；存在拆组父子链。
-- B `completed`（3/3）；C `partial_failed`：C0
-  `failed: OUT_OF_MEMORY: 补齐后总帧数 1100（1 段 × 最长 1100 帧）超过
-  后端上限 1000`，C1 正常出向量。
-- 排队时序（时间戳断言）：
-  `B.submitted=...190.327 < A.root.finished=...190.814`（B 在 A 处理期间
-  已在队）；`B.start=...190.814 >= A.fin=...190.814`；
-  `earliest_A_kid_start=...191.817 >= B.finished=...191.317`
-  （A 子组不早于 B 完成，子组确实排到队尾）；全局入队序号
-  `A0=2 < B=3 < C=4 < A-g02=5`。
-- 不重算：A 的 12 个下标在调度记录的成功组中各出现一次、无重复；
-  后端台账中 `{B-A:0..11}` 12 个 key 各被成功计算一次、无重复。
-- 一致性：12 个 A 段 + C 短段分别提交单段参考批，HTTP/JSON 黑盒比对
-  `max_abs_diff = 0.000e+00`（全部 13 项）；A0 两次单段推理结果完全相同
-  （确定性 `diff=0`）。
-
-### V3. 端到端自测 · Compose 默认参数（上限 2048、延迟 0.15s、轮询 0.1s）
-
-命令同上（重启本地服务并注入 Compose 同款环境变量）。
-结果：**`SELFTEST SUMMARY elapsed=4.3s passed=60 failed=0`**
-（`.local-run/selftest-run3-compose-like.log`）。新增的增量观测断言通过：
-**A 尚未终态时已观察到 6 个片段 done，且当时即可从批号详情取到向量**
-（对应“某段算完即能取到向量”）。严格排队/队尾断言在更快延迟下依然全部
-PASS，入队序号 `A0=1 < B=2 < C=3 < A-g02=4`。实测后端时间线：
+复现实测（修复前，`BACKEND_MAX_GROUPS_LEDGER=2`，A 12 段×400 帧）：
 
 ```
-#1 A-g01  oom       12段 total=12288 limit=2048 lat=0.150
-#2 B-g01  succeeded  3段 total=120   lat=0.163   ← 另一批在等，先被服务
-#3 C-g01  oom        2段 total=4504
-#4 A-g02  oom        6段 total=6144               ← A 子组排队尾
-#5 A-g03  succeeded  6段 total=240
-#6 C-g02  oom        1段 total=2252              ← C 超长单段失败
-#7 C-g03  succeeded  1段 total=40
-#8 A-g04  oom        3段 total=3072
-#9 A-g05  succeeded  3段 total=120
-#10 A-g06 succeeded  1段 total=1024              ← A 长片段单组成功
-#11 A-g07 succeeded  2段 total=80
+A status processing done 6 failed 0 dispatches 5
+  dispatch 3 B-38c3...-g03 submitted [6..11]        ← 永远取不到结果
+B processing                                        ← 被拖住
+api.log: poll ...-g03 backend error: 404 Not Found; retrying（持续刷屏）
 ```
 
-### V4. 手工 curl 走查
+### 1.2 后端：交付保持 + 历史限额（`backend/app/queue.py`、`config.py`、`main.py`）
 
-按 README 示例提交 2 段小批 `B-018e21d83828`：`POST /api/batches` →
-`GET /api/batches/{id}` 显示 `completed 2/2`、两段均带 32 维向量与
-`succeeded_group_id=B-018e21d83828-g01`；`GET /api/backend/groups?batch_id=...`
-可见后端实际组 `succeeded items=[(key:0,3帧),(key:1,2帧)] total=6`。
-后端 `/docs`、`/openapi.json` 均 HTTP 200；两轮运行的 `api.log`/`backend.log`
-中无 traceback/500（预期内的 OOM WARNING 与 httpx 200 日志除外）。
+- 记录新增 `acked / acked_at / terminal_at / pending_delivery`。
+  `pending_delivery = 非终态 或 (终态但未 ack 且未过自动宽限期)`。
+- `_trim_ledger` 改为**只淘汰 `not pending_delivery` 的记录**，且按 `queue_seq`
+ 淘汰最旧；“排队中 / 计算中 / 结果未被取走”的记录任何情况下都不被条数上限挤掉。
+  上限 `<= 0` 视为不限制。淘汰按 `queue_seq` 升序，不再依赖 `_order` 的
+ 顺序假设。
+- 每个分组变成终态（`succeeded/oom/error`）时写入 `terminal_at`；worker 每处理
+  完一组、`get`/`list_records` 查询时都会惰性重算一次淘汰。
+- 新增 `POST /groups/{group_id}/ack`（`backend/app/main.py`）：调度端确认收妥；
+  ack 后该记录才可能作为历史被淘汰。未 ack 的记录在
+  `BACKEND_ACK_GRACE_SECONDS`（默认 30s）后自动视为已交付（防止调度端崩溃后
+  台账无限增长）。`/health` 暴露 `max_groups_ledger`、`ack_grace_seconds`；
+  分组记录暴露 `acked/acked_at/pending_delivery`。
+- **幂等保持不变**：同一 `group_id` 重复 `POST /groups` 直接返回原记录
+  （交付前重发同一组号不会重复入队/计算）。
 
-### V5. 静态检查
+### 1.3 调度端：结果交付链路（`api/app/scheduler.py`、`backend_client.py`、`store.py`、`models.py`、`main.py`）
+
+- **404 不再无限重试**：`BackendClient.get_group` 把 404 转成 `GroupNotFound`；
+  `_wait_terminal` 捕获后置 `dispatch.status="lost"`，该组片段明确 `failed`
+  （错误码 `GROUP_LOST`），批号立即收敛。
+- **收妥确认**：结果落地时（成功取到向量 / OOM 明细 / 单段失败）立即
+  `POST /groups/{id}/ack`；`Dispatch` 增加 `acked` 并在 API 中暴露。
+  ack 失败只告警，不丢已落地的结果。
+- **传输中断有界**：轮询对连接失败/5xx 在 `BACKEND_RETRY_WINDOW`（默认 300s）
+  内重试，到期置 `lost`（错误码 `BACKEND_UNAVAILABLE`）。恢复后凭原
+  `group_id` 继续取回向量，不会漏段；也不会永久 `processing`。
+- **提交容错**：`_submit_with_retry` 对连接失败/5xx 按幂等语义退避重试（同一
+  `group_id` 重复提交只返回原记录）；4xx 直接判该组 `SUBMIT_REJECTED`。
+  后端已受理但调度端超时的情况，组照常按序执行，恢复后可从原 `group_id` 取回。
+- **排队/计算中可查且只读**：新增 `Scheduler.sync_batch`，`GET
+  /api/batches/{id}` 与 `.../dispatches` 查询时把 `submitted` 对齐为
+  `running`（后端台账真实状态），**不拆分、不重试、不写向量**。值班员轮询
+  只读，不会触发副作用。
+- 调度侧兜底异常时把残留 `submitted/running` 分发记录收敛为 `error`，
+  不留悬空状态。
+
+### 1.4 保持不变的关键语义（回归由自测覆盖）
+
+- 单批 ≤12 段、批号 `B-<12hex>`、原序进度/即时取向量；
+- OOM 多段组按原序二等分、左右子组**连续按序提交**排到单槽队尾；成功片段不重算；
+- 单段仍超限才 failed，错误含 OOM 明细；
+- 向量与单段推理逐位一致（确定性引擎）。
+
+---
+
+## 二、本轮实测（本沙箱内实际执行，附证据）
+
+> 环境限制同前：**无 Docker 守护进程/CLI、无 `/var/run/docker.sock`、无 root**，
+> 无法在此真正执行 `docker compose up`。以下实测用与 Dockerfile CMD 相同的
+> `uvicorn app.main:app` 入口、相同环境变量契约运行；Compose 已扩展
+> `ledger-test` profile 并用 PyYAML 解析校验。
+
+### 2.1 单元/集成测试：17/17 通过
+
+```bash
+PYTHONPATH=backend python3 -m unittest discover -s tests -v
+```
+
+`Ran 17 tests ... OK`（`tests/test_engine.py` 7 项、`tests/test_ledger.py` 5 项、
+`tests/test_scheduler.py` 5 项）。新增项：
+
+- `test_queued_and_running_records_survive_ledger_cap`：上限 2、在途 4 组，
+  排队/计算中记录不被挤掉；
+- `test_unacked_terminal_result_survives_until_ack`：终态未 ack 前都可查，
+  ack 后按条数淘汰最旧历史；
+- `test_ack_keeps_result_queryable_until_cap_exceeded`：
+  已交付历史仍按配置限量（上限 3，保留最近 3 条）；
+- `test_auto_delivery_grace_releases_unacked_records`、
+  `test_limit_zero_means_unbounded`；
+- `test_poll_outage_then_recovery_keeps_batch_and_delivers_vectors`：
+  轮询中断时批号仍可查/可领新批，恢复后全部段取到向量并 ack；
+- `test_group_404_terminates_instead_of_polling_forever`：
+  404 立即 `lost`，不再无限轮询；
+- `test_retry_window_exhausted_converges`、
+  `test_submit_failures_retried_then_delivered`、
+  `test_oom_split_submits_children_in_order_and_all_succeed`。
+
+### 2.2 端到端自测 · Compose 默认参数（上限 2048 / 延迟 0.15s）
+
+`SELFTEST SUMMARY elapsed=5.6s passed=58 failed=0`
+（后端台账上限**压到 2**，`BACKEND_ACK_GRACE_SECONDS=8`；日志见
+`.local-run/selftest-run4-ledger-cap.log`）。其中“台账满”场景 9 项全 PASS：
+
+```
+PASS 台账满：调度端凭批号可看到排队/计算中的分组
+PASS 台账满：后端台账可查排队/计算中的组（未被条数上限挤掉）
+PASS 台账满：A 批号最终 completed（结果未被台账淘汰打断）  (done=8)
+PASS 台账满：B/C 批号正常收敛
+PASS 台账满：A 全部 8 段都取到向量                          (not_done=[])
+PASS 台账满：后端台账只保留少量已交付历史，不因在途组数膨胀  (kept=2)
+PASS 台账满：保留的台账记录均非“未收妥的终态结果”
+PASS 台账满：在途/结果暂不可取时新批仍能领取批号            (B-a535ca36d7e1)
+PASS 台账满：新批照常收敛（后端恢复后凭批号可查）
+```
+
+同一测试在**默认台账上限 1000**下回归：`passed=60 failed=0`（含严格排队
+时序/后端台账重算核对）；在**上限 1000 + 严格配置 1000 帧**下同样 60 项全过。
+
+### 2.3 修复前后对照（同一脚本、同一配置）
+
+| 场景 | 修复前 | 修复后 |
+| --- | --- | --- |
+| 台账上限 2，A 拆组 12 段 | A `processing`（done=6）永不收敛 | A `completed`（done=12） |
+| 同批 B | `processing` 被拖住 | `completed` |
+| 被挤掉的组 | `g03 submitted`，404 无限轮询 | 结果保留到 ack，正常落地 |
+| 已交付历史 | 无 ack 概念，只能按总数淘汰 | 只淘汰已交付历史，条数上限仍生效 |
+| 调度端日志 | `404 Not Found; retrying` 无限刷屏 | 无 404；到期/404 明确 `lost` |
+
+### 2.4 轮询中断 / 恢复实测（手工 TCP 代理断链）
+
+用 TCP 代理切断调度端→后端路径 1.2s（后端进程与台账保持存活）：
+
+```
+dispatches before outage: [(1,'oom'), (2,'submitted'), (3,'submitted')]
+backend ledger while scheduler is blind: [g02 succeeded, g03 succeeded]   ← 已入队组照常执行
+proxy restored
+A completed done 10 failed 0
+   seq 1 oom acked True        ← 收妥确认
+   seq 2 succeeded acked True  ← 恢复后凭原 group_id 取回向量
+   seq 3 succeeded acked True
+A all 10 vectors retrieved after recovery: True
+new batch C accepted during/after outage: B-70bfcfe139d8 / completed
+```
+
+另做了**调度端进程中断**实测：A 的两个拆组子组在调度端离线期间于后端照常
+执行完毕（`g02/g03 succeeded`）；调度端重启后（内存存储丢失）新批 B 仍
+`completed`。
+
+### 2.5 静态检查
 
 - `python3 -m compileall api backend scripts tests` 全部通过；
-- `docker-compose.yml` 经 PyYAML 解析，服务 `backend/api/selftest`、
-  构建上下文 `./backend`、`./api`、端口映射、`test` profile、两个
-  healthcheck 均符合预期；
-- 修复过一个自测首跑暴露的真实缺陷：后端 `GroupRecord.to_dict` 误引用
-  不存在的 `self.settings.vector_dim` 导致 `POST /groups` 与
-  `GET /groups` 500；已改为记录字段 `vector_dim` 并在接单时写入，
-  修复后 V2/V3 全绿。
+- `docker-compose.yml` 经 PyYAML 解析：`backend/api/selftest` + 新增
+  `ledger-backend/ledger-api/ledger-selftest`（profile `ledger-test`），
+  端口、健康检查、`ledger-api` → `ledger-backend` 依赖均正确。
 
 ---
 
 ## 三、待补事项 / 已知限制
 
-1. **未在本沙箱执行真实 `docker compose up --build`**：环境无 Docker
-   守护进程/CLI、无 user namespace、无 root。Compose 与 Dockerfile 已按
-   标准编写并通过 YAML/静态核对，运行时行为由同入口 uvicorn 双服务 +
-   全量自测覆盖。**待有 Docker 的环境执行**：
-   `docker compose up --build` 与
-   `docker compose --profile test run --rm --build selftest`（预期 60 项全过；
-   若宿主 8000/8001 被占用需改端口映射）。
-2. **状态均为进程内存**：批号存储与后端台账不持久化，服务重启后进度/台账
-   丢失（样例定位）。生产化需接 Redis/DB 与后端台账持久化，并为调度任务
-   增加重启恢复。
-3. **提交/轮询的网络容错较简化**：轮询对 httpx 传输错误无限重试；提交
-   `POST /groups` 遇到 5xx 会让该批号进入兜底失败（首跑缺陷场景）。
-   生产化应加提交重试、幂等键（后端已支持同 `group_id` 幂等）与死信。
-4. **拆组策略为固定二等分**（保证原序与终止性）；未做“按帧数启发式切分”
-   或跨批号全局调度优先级。当前策略在 `G*Tmax > L` 下必然收敛到单段
-   判定（每拆一次组大小减半），自测覆盖了边界值（2×500=1000=L 判成功、
-   2×1024=2048=L 判成功，判定为严格 `>`）。
-5. **向量引擎为可复现的 NumPy 样例**（mask 均值池化 + 固定种子投影 +
-   归一化），不是真实语音模型；接入真实声学模型时只需替换
-   `backend/app/engine.py` 的 `embed_segments`，HTTP 契约与调度/拆组逻辑
-   不变。
-6. 未引入 pytest（用标准库 `unittest`）；未写 Docker 内镜像的自动化构建
-   测试与 CI；README 中 curl 示例的向量为示意，实际以运行为准。
-7. 本任务未要求 git 提交，改动目前在工作区未提交（仓库初始只有空的
-   `initial: platform archive` 提交）；如需我可以按规范创建提交。
+1. **仍未在本沙箱执行真实 `docker compose up --build`**（环境无 Docker/root）。
+   请在具备 Docker 的环境执行：
+   ```bash
+   docker compose up --build                       # 从 /docs 演示
+   docker compose --profile test run --rm --build selftest
+   docker compose --profile ledger-test run --rm --build ledger-selftest
+   ```
+   预期：默认 60 项、台账压力 58 项全过（若宿主 8000/8001 被占用需改端口映射；
+   `ledger-test` profile 中的 ledger 服务不占宿主端口，`/docs` 仅在容器网络内可访问）。
+2. **状态仍为进程内存**：批号与后端台账不持久化，服务重启后历史丢失；本轮
+   修复保证的是“运行期间交付链路不被条数上限/轮询中断打断”，不是跨重启恢复。
+   生产化需接 Redis/DB，并把调度任务重建（`group_id` 设计已支持按 ID 重取）。
+3. **ack 宽限期是兜底而非强一致**：调度端崩溃超过
+   `BACKEND_ACK_GRACE_SECONDS` 后未取走的终态记录会被视为历史并可能淘汰。
+   若要求“绝不丢结果”，应把宽限期设得足够大并配合持久化台账/重放。
+4. **提交重试只覆盖可安全重放的错误**：连接失败/5xx 按幂等重试；4xx 直接判
+   `SUBMIT_REJECTED`。生产化可加死信队列与人工重放。
+5. **拆组仍为固定二等分**、无缝全局优先级；当前策略在 `G*Tmax > L` 下必然
+   收敛到单段判定（严格 `>`）。
+6. 向量引擎是可复现的 NumPy 样例，不是真实声学模型；替换
+   `backend/app/engine.py` 即可，HTTP 契约不变。
+7. 未引入 pytest/CI；README 中 curl 示例的向量为示意。
+8. 改动目前在工作区未提交（初始仓库只有 `initial: platform archive` 提交）。
 
 ---
 
 ## 四、复现实验一键命令
 
 ```bash
-# 方式 A：Docker（推荐，任务要求的启动方式）
+# 方式 A：Docker（任务要求的启动方式）
 docker compose up --build
 docker compose --profile test run --rm --build selftest
+docker compose --profile ledger-test run --rm --build ledger-selftest
 
-# 方式 B：本机直跑（本报告 V2/V3 的执行方式）
-python3 -m pip install --user --break-system-packages -r backend/requirements.txt -r api/requirements.txt
+# 方式 B：本机直跑（本报告的执行方式）
+python3 -m pip install -r backend/requirements.txt -r api/requirements.txt
 PYTHONPATH=backend python3 -m unittest discover -s tests -v
+
+# 默认参数
 BACKEND_MAX_PADDED_FRAMES=2048 BACKEND_PROCESS_DELAY_SECONDS=0.15 \
   SCHEDULER_POLL_INTERVAL=0.1 bash scripts/run_local.sh &
+API_BASE=http://127.0.0.1:8000 python3 scripts/selftest.py
+
+# 台账满（上限 2）
+BACKEND_MAX_GROUPS_LEDGER=2 BACKEND_ACK_GRACE_SECONDS=8 \
+BACKEND_MAX_PADDED_FRAMES=2048 BACKEND_PROCESS_DELAY_SECONDS=0.15 \
+  bash scripts/run_local.sh &
 API_BASE=http://127.0.0.1:8000 python3 scripts/selftest.py
 ```

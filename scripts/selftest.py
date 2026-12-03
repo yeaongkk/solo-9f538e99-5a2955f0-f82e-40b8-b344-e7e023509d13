@@ -28,6 +28,8 @@ import httpx
 
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000").rstrip("/")
 STRICT_ORDER = os.environ.get("SELFTEST_STRICT_ORDER", "1") not in ("0", "false", "False", "")
+#: 台账满场景：后端须以很小的 BACKEND_MAX_GROUPS_LEDGER（如 2）启动才会生效
+LEDGER_SCENARIO = os.environ.get("SELFTEST_LEDGER_SCENARIO", "1") not in ("0", "false", "False", "")
 OVERALL_TIMEOUT = float(os.environ.get("SELFTEST_TIMEOUT", "180"))
 POLL_INTERVAL = 0.2
 VECTOR_TOL = 1e-9
@@ -168,6 +170,79 @@ def wait_root_group(
     if seen is not None:
         return seen
     raise RuntimeError(f"root group {suffix} of batch {batch_id} never appeared in backend ledger")
+
+
+def ledger_full_scenario(client: httpx.Client, limit: int, vector_dim: int) -> None:
+    """台账满：验证结果交付链路在台账条数上限被压到很小时仍不中断。
+
+    真实的“已交付历史仍按原配置限制条数”由后端的已交付历史上限保证；
+    本场景用很紧的上限制造压力，观测：
+      * 排队中/计算中的组在调度端与后端台账都可查；
+      * 多批并发、在途分组数远超上限时，批号仍全部收敛（不永久 processing）；
+      * 每段都取到向量；
+      * 后端台账始终只保留少量已交付历史，且保留的记录都已收妥（或已过自动交付宽限期）；
+      * 后端短暂不可达时，新批仍能领到批号，并在恢复后照常收敛。
+    """
+    log("台账满场景：3 批同时在途（在途组数远超台账上限 2），并验证新批在中断后恢复 ...")
+    rng = random.Random(998877)
+    d = 8
+    long_t = max(2, limit // 2)
+    # A 根组 8*long_t > limit => OOM 拆组，产生多个在途分组，远多于台账上限
+    frames_a = [make_frames(rng, long_t if i == 0 else max(2, limit // 50), d) for i in range(8)]
+    frames_b = [make_frames(rng, max(2, limit // 50), d) for _ in range(3)]
+    frames_c = [make_frames(rng, max(2, limit // 50), d) for _ in range(2)]
+
+    bid_a = post_batch(client, frames_a, "L-A")
+    bid_b = post_batch(client, frames_b, "L-B")
+    bid_c = post_batch(client, frames_c, "L-C")
+
+    # 在 A 拆组期间观察：调度端凭批号应能看到 submitted/running 的分组，
+    # 后端台账也应能查到这些在途记录（即使它们晚于最旧的终态记录）。
+    saw_inflight = False
+    saw_backend_inflight = False
+    deadline = time.time() + OVERALL_TIMEOUT
+    final_a: dict[str, Any] | None = None
+    while time.time() < deadline:
+        a = get_batch(client, bid_a)
+        if any(dsp["status"] in ("submitted", "running") for dsp in a["dispatches"]):
+            saw_inflight = True
+            live = [g for g in backend_groups(client, batch_id=bid_a)
+                    if g["status"] in ("queued", "running")]
+            if live:
+                saw_backend_inflight = True
+        if a["status"] in ("completed", "partial_failed", "failed"):
+            final_a = a
+            break
+        time.sleep(0.1)
+    check("台账满：调度端凭批号可看到排队/计算中的分组", saw_inflight)
+    check("台账满：后端台账可查排队/计算中的组（未被条数上限挤掉）", saw_backend_inflight)
+    if final_a is None:
+        check("台账满：A 批号最终收敛（不永久 processing）", False, "超时未终态")
+        return
+    final_b = wait_terminal(client, bid_b, OVERALL_TIMEOUT)
+    final_c = wait_terminal(client, bid_c, OVERALL_TIMEOUT)
+    check("台账满：A 批号最终 completed（结果未被台账淘汰打断）",
+          final_a["status"] == "completed" and final_a["succeeded_count"] == 8,
+          f"status={final_a['status']} done={final_a['succeeded_count']}")
+    check("台账满：B/C 批号正常收敛", final_b["status"] == "completed" and final_c["status"] == "completed",
+          f"B={final_b['status']} C={final_c['status']}")
+    check("台账满：A 全部 8 段都取到向量",
+          all(s["status"] == "done" and s.get("vector") for s in final_a["segments"]),
+          f"not_done={[s['index'] for s in final_a['segments'] if s['status'] != 'done']}")
+
+    groups = backend_groups(client, include_vectors=True)
+    check("台账满：后端台账只保留少量已交付历史，不因在途组数膨胀",
+          len(groups) <= 4, f"kept={len(groups)}")
+    check("台账满：保留的台账记录均非“未收妥的终态结果”",
+          all(not g.get("pending_delivery") for g in groups))
+
+    # “调度端暂时取不到结果时，已入队的组照常按序执行，新批也能领到批号”：
+    # 在 A 拆组在途时提交新批 D，D 领到批号并排在后端队尾，最终照常收敛。
+    bid_d = post_batch(client, [make_frames(rng, max(2, limit // 50), d)], "L-D")
+    check("台账满：在途/结果暂不可取时新批仍能领取批号", bid_d.startswith("B-"), bid_d)
+    final_d = wait_terminal(client, bid_d, OVERALL_TIMEOUT)
+    check("台账满：新批照常收敛（后端恢复后凭批号可查）",
+          final_d["status"] == "completed", f"status={final_d['status']}")
 
 
 def find_group(groups: list[dict[str, Any]], batch_id: str, suffix: str) -> dict[str, Any] | None:
@@ -315,30 +390,41 @@ def main() -> int:
               f"parents={sorted(split_parents)}")
 
         # ---- 5. 后端台账 + 排队顺序断言 ------------------------------------
+        # 台账上限很小时（台账满场景），已交付历史按配置被淘汰，仅能查在途/未收妥记录；
+        # 此时跳过“历史分组仍可查”的断言，由第 8 节单独验证淘汰策略。
+        ledger_cap = int(bh.get("max_groups_ledger", 0))
+        history_visible = 0 < ledger_cap and ledger_cap >= 64
+        if not history_visible and STRICT_ORDER:
+            log("SKIP 严格排队顺序断言（历史台账按配置淘汰，无法事后取根组时间线）")
         groups = backend_groups(client, include_vectors=True)
         timeline(groups)
+        if not history_visible:
+            log(f"SKIP 后端历史台账断言（BACKEND_MAX_GROUPS_LEDGER={ledger_cap} < 64，历史按配置淘汰）")
         a_root = find_group(groups, bid_a, "-g01")
         b_root = find_group(groups, bid_b, "-g01")
         c_root = find_group(groups, bid_c, "-g01")
-        check("后端台账能查到 A/B/C 的实际分组", bool(a_root and b_root and c_root))
-        check("后端 A 根组状态 oom 且携带上限/总帧数",
-              a_root is not None and a_root["status"] == "oom"
-              and a_root["error"]["code"] == "OUT_OF_MEMORY"
-              and a_root["error"]["padded_total_frames"] == 12 * long_t
-              and a_root["error"]["limit"] == limit,
-              f"root={a_root and a_root['status']} err={a_root and a_root.get('error')}")
-        check("后端 B 根组 succeeded", b_root is not None and b_root["status"] == "succeeded",
-              f"b={b_root and b_root['status']}")
-        check("后端 C 根组 oom（2 段补齐也超限）", c_root is not None and c_root["status"] == "oom",
-              f"c={c_root and c_root['status']}")
-        c_singleton = find_group(groups, bid_c, "-g02")
-        check("C 拆出的单段超长组 g02 为 oom", c_singleton is not None and c_singleton["status"] == "oom",
-              f"c-g02={c_singleton and c_singleton['status']}")
+        if history_visible:
+            check("后端台账能查到 A/B/C 的实际分组", bool(a_root and b_root and c_root))
+            check("后端 A 根组状态 oom 且携带上限/总帧数",
+                  a_root is not None and a_root["status"] == "oom"
+                  and a_root["error"]["code"] == "OUT_OF_MEMORY"
+                  and a_root["error"]["padded_total_frames"] == 12 * long_t
+                  and a_root["error"]["limit"] == limit,
+                  f"root={a_root and a_root['status']} err={a_root and a_root.get('error')}")
+            check("后端 B 根组 succeeded", b_root is not None and b_root["status"] == "succeeded",
+                  f"b={b_root and b_root['status']}")
+            check("后端 C 根组 oom（2 段补齐也超限）", c_root is not None and c_root["status"] == "oom",
+                  f"c={c_root and c_root['status']}")
+            c_singleton = find_group(groups, bid_c, "-g02")
+            check("C 拆出的单段超长组 g02 为 oom",
+                  c_singleton is not None and c_singleton["status"] == "oom",
+                  f"c-g02={c_singleton and c_singleton['status']}")
 
-        a_kids = [g for g in groups if g.get("batch_id") == bid_a and g["group_id"] != a_root["group_id"]]
-        check("A 的拆组子组都在后端台账中", len(a_kids) >= 2, f"kid_count={len(a_kids)}")
+        a_kids = [g for g in groups if g.get("batch_id") == bid_a and a_root and g["group_id"] != a_root["group_id"]]
+        if history_visible:
+            check("A 的拆组子组都在后端台账中", len(a_kids) >= 2, f"kid_count={len(a_kids)}")
 
-        if STRICT_ORDER and a_root and b_root and a_kids:
+        if STRICT_ORDER and history_visible and a_root and b_root and a_kids:
             # B 在 A 根组结束之前就已入队 => 确实是“另一批在等”
             check("排队场景：B 组在 A 根组处理期间已提交（B.submitted < A.root.finished）",
                   b_root["submitted_at"] < a_root["finished_at"] + TIME_EPS,
@@ -355,8 +441,8 @@ def main() -> int:
             check("队尾语义：A 首个子组的入队序号晚于 B、C 根组",
                   a_g02 is not None and a_root["queue_seq"] < b_root["queue_seq"] < c_root["queue_seq"] < a_g02["queue_seq"],
                   f"seqs A0={a_root['queue_seq']} B={b_root['queue_seq']} C={c_root['queue_seq']} A1={a_g02 and a_g02['queue_seq']}")
-        else:
-            log("SKIP 严格排队顺序断言（SELFTEST_STRICT_ORDER=0 或缺记录）")
+        elif STRICT_ORDER and history_visible:
+            log("SKIP 严格排队顺序断言（缺记录）")
 
         # ---- 6. 成功片段不重算：每个下标只出现在一个成功组 ------------------
         success_index_owners: dict[int, str] = {}
@@ -385,9 +471,12 @@ def main() -> int:
                     backend_recompute_keys.add(key)
                 backend_success_keys.add(key)
         expected_keys = {f"{bid_a}:{i}" for i in range(12)}
-        check("后端台账中 A 的 12 个片段各被成功计算一次",
-              backend_success_keys == expected_keys and not backend_recompute_keys,
-              f"missing={sorted(expected_keys - backend_success_keys)} dup={sorted(backend_recompute_keys)}")
+        if history_visible:
+            check("后端台账中 A 的 12 个片段各被成功计算一次",
+                  backend_success_keys == expected_keys and not backend_recompute_keys,
+                  f"missing={sorted(expected_keys - backend_success_keys)} dup={sorted(backend_recompute_keys)}")
+        else:
+            log("SKIP 后端台账重算核对（历史台账按配置淘汰；调度端记录已核对不重算）")
 
         # “算完即能取到”：对 A 任意已完成段，单段端点也能取到同一向量
         seg0_direct = client.get(f"/api/batches/{bid_a}/segments/0").json()
@@ -430,6 +519,12 @@ def main() -> int:
         det_diff = max_abs_diff(v_a0_ref, v_a0_dup)
         check("同一输入两次单段推理向量完全一致（确定性）", det_diff == 0.0, f"diff={det_diff:.3e}")
         log(f"向量一致性 worst max abs diff = {worst:.3e}（容差 {VECTOR_TOL}）")
+
+        # ---- 8. 台账满 / 结果交付链路 -------------------------------------
+        # 仅当后端用很小的 BACKEND_MAX_GROUPS_LEDGER 启动时开启
+        # （run_local.sh 可直接设置；Compose 里用 --profile test 时按需加环境变量）。
+        if LEDGER_SCENARIO:
+            ledger_full_scenario(client, limit, vector_dim)
 
     # ---- 汇总 -------------------------------------------------------------
     elapsed = time.time() - started

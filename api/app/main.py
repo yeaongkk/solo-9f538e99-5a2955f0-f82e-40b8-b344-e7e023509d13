@@ -132,13 +132,17 @@ async def list_batches() -> list[BatchSummaryOut]:
     "/api/batches/{batch_id}",
     response_model=BatchOut,
     tags=["batches"],
-    summary="凭批号按原序查进度与每段向量",
+    summary="凭批号按原序查进度与每段向量（含排队/计算中的分组）",
 )
 async def get_batch(batch_id: str) -> BatchOut:
     store: BatchStore = app.state.store
+    scheduler: Scheduler = app.state.scheduler
     batch = store.get(batch_id)
     if batch is None:
         raise HTTPException(status_code=404, detail=f"batch {batch_id} not found")
+    # 只读同步：把尚未落地的分发记录与后端台账对齐（queued/running/终态），
+    # 让值班员凭批号就能看到排队与计算中的组；不触发拆分或重试。
+    await scheduler.sync_batch(batch)
     return batch_to_out(batch)
 
 
@@ -161,13 +165,15 @@ async def get_segment(batch_id: str, index: int) -> SegmentOut:
 @app.get(
     "/api/batches/{batch_id}/dispatches",
     tags=["batches"],
-    summary="查调度端为该批号发出的分组/拆组记录",
+    summary="查调度端为该批号发出的分组/拆组记录（含排队/计算中状态）",
 )
 async def get_batch_dispatches(batch_id: str) -> dict:
     store: BatchStore = app.state.store
+    scheduler: Scheduler = app.state.scheduler
     batch = store.get(batch_id)
     if batch is None:
         raise HTTPException(status_code=404, detail=f"batch {batch_id} not found")
+    await scheduler.sync_batch(batch)
     out = batch_to_out(batch)
     return {"batch_id": batch_id, "dispatch_count": len(out.dispatches), "dispatches": out.dispatches}
 

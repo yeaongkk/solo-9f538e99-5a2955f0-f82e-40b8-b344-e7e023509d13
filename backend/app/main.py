@@ -34,7 +34,9 @@ app = FastAPI(
         "独立 HTTP 后端：接收分组帧特征，按组内最长片段补齐后用 NumPy 计算定长向量。\n\n"
         "- 单槽 FIFO 队列，串行处理；\n"
         "- 补齐总帧数（段数 × 最长帧数）超过 `BACKEND_MAX_PADDED_FRAMES` 时整组返回 `oom`；\n"
-        "- 每组分处理延迟由 `BACKEND_PROCESS_DELAY_SECONDS` 控制。"
+        "- 每组分处理延迟由 `BACKEND_PROCESS_DELAY_SECONDS` 控制；\n"
+        "- 结果在调度端收妥（`POST /groups/{group_id}/ack`，或终态后超过\n"
+        "  `BACKEND_ACK_GRACE_SECONDS`）之前一直可查，台账条数上限只约束已交付的历史。"
     ),
     lifespan=lifespan,
 )
@@ -57,6 +59,8 @@ async def health() -> dict:
         "process_delay_seconds": settings.process_delay_seconds,
         "vector_dim": settings.vector_dim,
         "engine_seed": settings.engine_seed,
+        "max_groups_ledger": settings.max_groups_ledger,
+        "ack_grace_seconds": settings.ack_grace_seconds,
         "queue": ledger.stats(),
     }
 
@@ -87,6 +91,18 @@ async def list_groups(
         "count": len(records),
         "groups": [r.to_dict(include_vectors=include_vectors) for r in records],
     }
+
+
+@app.post("/groups/{group_id}/ack", response_model=GroupOut, tags=["groups"],
+          summary="调度端确认收妥该分组结果（确认后记录才可能作为历史被淘汰）")
+async def ack_group(group_id: str) -> dict:
+    ledger: GroupLedger = app.state.ledger
+    record = ledger.ack(group_id)
+    if record is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail=f"group {group_id} not found")
+    return record.to_dict(include_vectors=True)
 
 
 @app.get("/groups/{group_id}", response_model=GroupOut, tags=["groups"],

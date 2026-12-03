@@ -36,8 +36,11 @@ class BackendSettings:
     vector_dim: int
     #: 确定性投影矩阵种子（同 D/V/seed 永远得到同一投影）
     engine_seed: int
-    #: 内存中保留的最近分组记录条数
+    #: 内存中保留的“已交付历史”分组记录条数（排队中/处理中/结果未收妥的记录不计入此限额）
     max_groups_ledger: int
+    #: 调度端未显式 ack 时，终态结果自动视为已交付的宽限期（秒）；
+    #: 0 表示终态即刻转为历史（仍以显式 ack 为首选路径）
+    ack_grace_seconds: float
 
 
 def load_settings() -> BackendSettings:
@@ -49,6 +52,7 @@ def load_settings() -> BackendSettings:
         vector_dim=_env_int("BACKEND_VECTOR_DIM", 32),
         engine_seed=_env_int("BACKEND_ENGINE_SEED", 20261202),
         max_groups_ledger=_env_int("BACKEND_MAX_GROUPS_LEDGER", 1000),
+        ack_grace_seconds=_env_float("BACKEND_ACK_GRACE_SECONDS", 30.0),
     )
 
 

@@ -88,13 +88,17 @@ class DispatchOut(BaseModel):
     group_id: str
     indices: list[int]
     parent_group_id: str | None = None
-    status: str
+    status: str = Field(
+        ...,
+        description="submitted | succeeded | oom | error | lost（lost=后端已无该组记录，结果不可取回）",
+    )
     submitted_at: float | None = None
     finished_at: float | None = None
     latency_s: float | None = None
     padded_total_frames: int | None = None
     limit: int | None = None
     error: dict[str, Any] | None = None
+    acked: bool = Field(default=False, description="后端是否已确认收妥该组结果")
 
 
 class BatchOut(BaseModel):

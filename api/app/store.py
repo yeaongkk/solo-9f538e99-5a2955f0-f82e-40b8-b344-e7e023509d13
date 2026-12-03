@@ -36,13 +36,16 @@ class Dispatch:
     group_id: str
     indices: list[int]
     parent_group_id: str | None = None
-    status: str = "submitted"  # submitted | succeeded | oom | error
+    status: str = "submitted"  # submitted | running | succeeded | oom | error | lost
     submitted_at: float = field(default_factory=time.time)
+    started_at: float | None = None
     finished_at: float | None = None
     latency_s: float | None = None
     padded_total_frames: int | None = None
     limit: int | None = None
     error: dict | None = None
+    #: 调度端是否已向后端确认收妥该组结果（ack 失败时记录原因）
+    acked: bool = False
 
 
 @dataclass
@@ -129,6 +132,7 @@ def dispatch_to_out(d: Dispatch) -> DispatchOut:
         padded_total_frames=d.padded_total_frames,
         limit=d.limit,
         error=d.error,
+        acked=d.acked,
     )
 
 

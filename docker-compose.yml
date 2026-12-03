@@ -4,9 +4,16 @@
 #   API 文档:   http://localhost:8000/docs
 #   后端文档:   http://localhost:8001/docs
 #   端到端自测: docker compose --profile test run --rm selftest
+#   台账压力自测: docker compose --profile ledger-test run --rm ledger-selftest
 #
 # 上限/延迟可通过修改下面的 environment 调整（调度端不预先知道上限，
 # 只在后端返回 OUT_OF_MEMORY 后拆组重试）。
+#
+# 结果交付链路约定：
+#   * 台账条数上限（BACKEND_MAX_GROUPS_LEDGER）只淘汰“已交付历史”；
+#     排队中/计算中/结果尚未被调度端收妥的记录不会因条数上限被挤掉。
+#   * 调度端取到终态结果后调用 POST /groups/{id}/ack 确认收妥；
+#     未 ack 的记录在 BACKEND_ACK_GRACE_SECONDS 后自动视为已交付。
 
 name: speech-vector-batch
 
@@ -27,6 +34,9 @@ services:
       BACKEND_VECTOR_DIM: "32"
       BACKEND_ENGINE_SEED: "20261202"
       BACKEND_MAX_GROUPS_LEDGER: "1000"
+      # 台账条数上限只约束“已交付历史”；调度端确认收妥(ack)前/超时前的记录不会被淘汰。
+      # 调度端未 ack 时，终态结果在以下宽限期后自动视为已交付（秒）。
+      BACKEND_ACK_GRACE_SECONDS: "30"
     ports:
       - "8001:8001"
     healthcheck:
@@ -53,6 +63,8 @@ services:
       BACKEND_URL: "http://backend:8001"
       SCHEDULER_POLL_INTERVAL: "0.1"
       BACKEND_REQUEST_TIMEOUT: "10"
+      # 后端暂时不可达时提交/轮询的最长重试窗口（秒）；到期仍未取回则明确标记 lost
+      BACKEND_RETRY_WINDOW: "300"
     ports:
       - "8000:8000"
     depends_on:
@@ -85,4 +97,55 @@ services:
     command: ["python", "/scripts/selftest.py"]
     depends_on:
       api:
+        condition: "service_healthy"
+
+  # 可选：台账压力自测（后端台账上限压到 2，验证交付链路与淘汰策略）
+  #   docker compose --profile ledger-test run --rm --build ledger-selftest
+  ledger-backend:
+    extends:
+      service: backend
+    container_name: speech-vector-backend-ledger
+    environment:
+      BACKEND_HOST: "0.0.0.0"
+      BACKEND_PORT: "8001"
+      BACKEND_MAX_PADDED_FRAMES: "2048"
+      BACKEND_PROCESS_DELAY_SECONDS: "0.15"
+      BACKEND_VECTOR_DIM: "32"
+      BACKEND_ENGINE_SEED: "20261202"
+      # 故意压到 2：在途分组远多于上限，验证结果交付不被淘汰打断
+      BACKEND_MAX_GROUPS_LEDGER: "2"
+      BACKEND_ACK_GRACE_SECONDS: "8"
+    ports: []
+
+  ledger-api:
+    extends:
+      service: api
+    container_name: speech-vector-api-ledger
+    environment:
+      API_HOST: "0.0.0.0"
+      API_PORT: "8000"
+      BACKEND_URL: "http://ledger-backend:8001"
+      SCHEDULER_POLL_INTERVAL: "0.08"
+      BACKEND_REQUEST_TIMEOUT: "10"
+      BACKEND_RETRY_WINDOW: "60"
+    ports: []
+    depends_on:
+      ledger-backend:
+        condition: "service_healthy"
+
+  ledger-selftest:
+    image: speech-vector-api:latest
+    build:
+      context: ./api
+    profiles: ["ledger-test"]
+    container_name: speech-vector-ledger-selftest
+    environment:
+      API_BASE: "http://ledger-api:8000"
+      SELFTEST_STRICT_ORDER: "1"
+      SELFTEST_LEDGER_SCENARIO: "1"
+    volumes:
+      - ./scripts:/scripts:ro
+    command: ["python", "/scripts/selftest.py"]
+    depends_on:
+      ledger-api:
         condition: "service_healthy"
